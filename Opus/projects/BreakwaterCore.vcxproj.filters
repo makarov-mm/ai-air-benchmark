@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="src">
+      <UniqueIdentifier>{E5C1BE40-326A-5D56-972D-74F2E63135C9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\core">
+      <UniqueIdentifier>{6E380119-7775-5944-B3E4-A0D2E5E13D89}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\sim">
+      <UniqueIdentifier>{F123371D-8FBA-52B6-B984-3951BF639BA8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\world">
+      <UniqueIdentifier>{914A199C-A65C-50F4-9EC7-50C9E6D07A46}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\src\core\log.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\core\noise.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\core\parallel.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\world\clouds.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\world\geography.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\world\scenery.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\world\terrain.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\sim\ai.cpp">
+      <Filter>src\sim</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\sim\aircraft_spec.cpp">
+      <Filter>src\sim</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\sim\autopilot.cpp">
+      <Filter>src\sim</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\sim\best_score.cpp">
+      <Filter>src\sim</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\sim\combat.cpp">
+      <Filter>src\sim</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\sim\flight.cpp">
+      <Filter>src\sim</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\sim\mission.cpp">
+      <Filter>src\sim</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\sim\pilot_input.cpp">
+      <Filter>src\sim</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\sim\simulation.cpp">
+      <Filter>src\sim</Filter>
+    </ClCompile>
+    <ClInclude Include="..\src\core\log.h">
+      <Filter>src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\core\math.h">
+      <Filter>src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\core\noise.h">
+      <Filter>src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\core\parallel.h">
+      <Filter>src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\core\random.h">
+      <Filter>src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\world\clouds.h">
+      <Filter>src\world</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\world\geography.h">
+      <Filter>src\world</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\world\scenery.h">
+      <Filter>src\world</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\world\terrain.h">
+      <Filter>src\world</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\world\world.h">
+      <Filter>src\world</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\sim\ai.h">
+      <Filter>src\sim</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\sim\aircraft_spec.h">
+      <Filter>src\sim</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\sim\autopilot.h">
+      <Filter>src\sim</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\sim\best_score.h">
+      <Filter>src\sim</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\sim\combat.h">
+      <Filter>src\sim</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\sim\entities.h">
+      <Filter>src\sim</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\sim\flight.h">
+      <Filter>src\sim</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\sim\frame_clock.h">
+      <Filter>src\sim</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\sim\mission.h">
+      <Filter>src\sim</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\sim\pilot_input.h">
+      <Filter>src\sim</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\sim\simulation.h">
+      <Filter>src\sim</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

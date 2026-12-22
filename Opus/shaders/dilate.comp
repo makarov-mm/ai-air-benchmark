@@ -1,0 +1,31 @@
+// Extends baked texture charts into the empty border so that filtering never picks up background texels.
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 6) uniform writeonly image2D gOutput[];
+layout(push_constant, scalar) uniform Push { uint size; uint color; uint surface; uint outColor; uint outSurface; int range; } pc;
+
+void main() {
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(pixel, ivec2(pc.size)))) return;
+    vec4 color = texelFetch(gTextures[pc.color], pixel, 0), surface = texelFetch(gTextures[pc.surface], pixel, 0);
+    // Painted texels always have a roughness above zero.
+    if (surface.z <= 0.0) {
+        float best = 1e9;
+        for (int y = -pc.range; y <= pc.range; ++y) {
+            for (int x = -pc.range; x <= pc.range; ++x) {
+                ivec2 q = clamp(pixel + ivec2(x, y), ivec2(0), ivec2(pc.size) - 1);
+                float d = float(x * x + y * y);
+                if (d >= best) continue;
+                vec4 s = texelFetch(gTextures[pc.surface], q, 0);
+                if (s.z <= 0.0) continue;
+                best = d;
+                surface = s;
+                color = texelFetch(gTextures[pc.color], q, 0);
+            }
+        }
+    }
+    imageStore(gOutput[pc.outColor], pixel, vec4(linearToSrgb(color.rgb), color.a));
+    imageStore(gOutput[pc.outSurface], pixel, surface);
+}

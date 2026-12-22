@@ -1,0 +1,28 @@
+// Cloud layer at half resolution with a rotating sampling pattern.
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+#include "lighting.glsl"
+#include "clouds.glsl"
+#include "cloud_march.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 6) uniform writeonly image2D gOutput[];
+layout(push_constant, scalar) uniform Push { FrameData frame; uvec2 size; uint color; uint guide; uint depth; } pc;
+
+void main() {
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(pixel, ivec2(pc.size)))) return;
+    FrameData f = pc.frame;
+    // One of the four covered pixels is traced per frame.
+    const ivec2 PATTERN[4] = ivec2[](ivec2(0, 0), ivec2(1, 1), ivec2(1, 0), ivec2(0, 1));
+    ivec2 full = min(pixel * 2 + PATTERN[f.frameIndex & 3u], ivec2(f.viewport) - 1);
+    vec2 uv = (vec2(full) + 0.5) * f.inverseViewport;
+    float raw = texelFetch(gTextures[pc.depth], full, 0).r;
+    vec3 direction = viewRay(f, uv);
+    float limit = raw > 0.0 ? linearDepth(f, raw) / max(dot(direction, f.cameraForward), 1e-3) : 1e6;
+    int steps = f.cloudQuality == 0u ? 64 : (f.cloudQuality == 1u ? 110 : 190);
+    float scale = f.cloudQuality == 0u ? 2.1 : (f.cloudQuality == 1u ? 1.4 : 1.0);
+    CloudResult r = marchClouds(f, direction, limit, ditherPattern(vec2(pixel), f.frameIndex), steps, scale, true);
+    imageStore(gOutput[pc.color], pixel, vec4(r.light, r.transmittance));
+    imageStore(gOutput[pc.guide], pixel, vec4(min(limit, 60000.0), r.distance, 0.0, 0.0));
+}

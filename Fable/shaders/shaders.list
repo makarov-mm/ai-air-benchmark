@@ -1,0 +1,37 @@
+# source              output name        defines
+fullscreen.vert       fullscreen.vert
+sky.frag              sky.frag
+sky.frag              sky_env.frag       -DENV_CAPTURE
+terrain.vert          terrain.vert
+terrain.frag          terrain.frag
+terrain.frag          terrain_env.frag   -DENV_CAPTURE
+ocean.vert            ocean.vert
+ocean.frag            ocean.frag
+ocean.frag            ocean_env.frag     -DENV_CAPTURE
+tonemap.frag          tonemap.frag
+ui.vert               ui.vert
+ui.frag               ui.frag
+static.vert           static.vert
+static.frag           static.frag
+tree.vert             tree.vert
+tree.frag             tree.frag
+shadow_static.vert    shadow_static.vert
+shadow_tree.vert      shadow_tree.vert
+aircraft.vert         aircraft.vert
+aircraft.frag         aircraft.frag
+aircraft_glass.frag   aircraft_glass.frag
+shadow_aircraft.vert  shadow_aircraft.vert
+decal.vert            decal.vert
+decal.frag            decal.frag
+particle.vert         particle.vert
+particle.frag         particle.frag
+tracer.vert           tracer.vert
+tracer.frag           tracer.frag
+clouds.frag           clouds.frag
+cloud_temporal.frag   cloud_temporal.frag
+envfilter.frag        envfilter.frag
+bloom_down.frag       bloom_down.frag
+bloom_up.frag         bloom_up.frag
+luminance.frag        luminance.frag
+flare.vert            flare.vert
+flare.frag            flare.frag

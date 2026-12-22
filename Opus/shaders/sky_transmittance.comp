@@ -1,0 +1,23 @@
+// Optical transmittance from any altitude to the edge of the atmosphere.
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+#include "atmosphere.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 6) uniform writeonly image2D gOutput[];
+layout(push_constant, scalar) uniform Push { uvec2 size; uint target; } pc;
+
+void main() {
+    if (any(greaterThanEqual(gl_GlobalInvocationID.xy, pc.size))) return;
+    vec2 uv = (vec2(gl_GlobalInvocationID.xy) + 0.5) / vec2(pc.size);
+    float r, mu;
+    transmittanceParameters(uv, r, mu);
+    float d = distanceToTop(r, mu);
+    vec3 depth = vec3(0.0);
+    const int STEPS = 48;
+    for (int i = 0; i < STEPS; ++i) {
+        float t = (float(i) + 0.5) / float(STEPS) * d;
+        depth += mediumAt(sqrt(r * r + t * t + 2.0 * r * mu * t) - GROUND_RADIUS).extinction * (d / float(STEPS));
+    }
+    imageStore(gOutput[pc.target], ivec2(gl_GlobalInvocationID.xy), vec4(exp(-depth), 1.0));
+}

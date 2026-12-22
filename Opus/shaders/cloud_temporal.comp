@@ -1,0 +1,60 @@
+// Stable accumulation of the cloud layer. History is rejected on camera cuts and disocclusion.
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 6) uniform writeonly image2D gOutput[];
+layout(push_constant, scalar) uniform Push { FrameData frame; uvec2 size; uint current; uint guide; uint history; uint historyGuide; uint outColor; uint outGuide; } pc;
+
+void main() {
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(pixel, ivec2(pc.size)))) return;
+    FrameData f = pc.frame;
+    vec2 uv = (vec2(pixel) + 0.5) / vec2(pc.size);
+    vec4 center = texelFetch(gTextures[pc.current], pixel, 0);
+    vec2 guide = texelFetch(gTextures[pc.guide], pixel, 0).xy;
+    // Mean and spread of the neighbors that end at a similar depth, so that nothing bleeds across the edges of the aircraft.
+    vec4 mean = center, squares = center * center;
+    float total = 1.0, reach = guide.y;     // Distance of the visible cloud, averaged like the color
+    for (int y = -1; y <= 1; ++y) {
+        for (int x = -1; x <= 1; ++x) {
+            if (x == 0 && y == 0) continue;
+            ivec2 q = clamp(pixel + ivec2(x, y), ivec2(0), ivec2(pc.size) - 1);
+            vec4 c = texelFetch(gTextures[pc.current], q, 0);
+            vec2 g = texelFetch(gTextures[pc.guide], q, 0).xy;
+            float weight = 1.0 / (1.0 + square(abs(g.x - guide.x) / max(min(g.x, guide.x), 1.0) * 6.0));
+            reach += g.y * weight;
+            mean += c * weight;
+            squares += c * c * weight;
+            total += weight;
+        }
+    }
+    mean /= total;
+    reach /= total;
+    vec4 deviation = sqrt(max(squares / total - mean * mean, vec4(0.0)));
+    vec4 low = mean - deviation * 1.35, high = mean + deviation * 1.35;
+
+    // The sampling pattern averages out over three by three pixels. That replaces a missing history,
+    // and it smooths the air close to the camera, which passes too fast to be accumulated.
+    float close = smoothstep(1200.0, 300.0, reach);
+    vec4 result = mean;
+    if (f.historyValid != 0u) {
+        vec3 relative = viewRay(f, uv) * min(reach, 38000.0);
+        // Clouds move with the wind, so the old position lies upwind.
+        vec3 before = relative + f.camera - f.previousCamera - f.wind * f.deltaTime;
+        vec4 clip = f.previousViewProjection * vec4(before, 1.0);
+        vec2 old = clip.xy / clip.w * 0.5 + 0.5;
+        if (clip.w > 0.0 && all(greaterThan(old, vec2(0.0))) && all(lessThan(old, vec2(1.0)))) {
+            vec2 oldGuide = TEX_LOD(pc.historyGuide, NEAREST_CLAMP, old, 0.0).xy;
+            float same = min(guide.x, oldGuide.x) / max(max(guide.x, oldGuide.x), 1.0);
+            bool matches = same > 0.80 || (guide.x > 9000.0 && oldGuide.x > 9000.0);
+            if (matches) {
+                vec4 past = clamp(TEX_LOD(pc.history, LINEAR_CLAMP, old, 0.0), low, high);
+                float motion = saturate(length((old - uv) * vec2(pc.size)) / 24.0);
+                result = mix(mix(center, mean, max(close, 0.7 * motion)), past, mix(0.90, 0.75, motion));
+            }
+        }
+    }
+    imageStore(gOutput[pc.outColor], pixel, result);
+    imageStore(gOutput[pc.outGuide], pixel, vec4(guide, 0.0, 0.0));
+}

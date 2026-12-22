@@ -1,0 +1,7 @@
+# Generated binaries, runtime records and captures
+bin/
+# Temporary build products and logs
+build/
+# Visual Studio user files
+.vs/
+*.user

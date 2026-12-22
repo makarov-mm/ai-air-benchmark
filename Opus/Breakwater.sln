@@ -1,0 +1,34 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.0.0.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Breakwater", "projects\Breakwater.vcxproj", "{B3EBBA9C-2A77-5D75-9DD2-C82B1DEB4647}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "BreakwaterCore", "projects\BreakwaterCore.vcxproj", "{389AB729-D576-5FAC-BCF3-3E171558FC24}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "BreakwaterTests", "projects\BreakwaterTests.vcxproj", "{C0EB5354-2338-5C9B-8CE1-6BD163278F71}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B3EBBA9C-2A77-5D75-9DD2-C82B1DEB4647}.Debug|x64.ActiveCfg = Debug|x64
+		{B3EBBA9C-2A77-5D75-9DD2-C82B1DEB4647}.Debug|x64.Build.0 = Debug|x64
+		{B3EBBA9C-2A77-5D75-9DD2-C82B1DEB4647}.Release|x64.ActiveCfg = Release|x64
+		{B3EBBA9C-2A77-5D75-9DD2-C82B1DEB4647}.Release|x64.Build.0 = Release|x64
+		{389AB729-D576-5FAC-BCF3-3E171558FC24}.Debug|x64.ActiveCfg = Debug|x64
+		{389AB729-D576-5FAC-BCF3-3E171558FC24}.Debug|x64.Build.0 = Debug|x64
+		{389AB729-D576-5FAC-BCF3-3E171558FC24}.Release|x64.ActiveCfg = Release|x64
+		{389AB729-D576-5FAC-BCF3-3E171558FC24}.Release|x64.Build.0 = Release|x64
+		{C0EB5354-2338-5C9B-8CE1-6BD163278F71}.Debug|x64.ActiveCfg = Debug|x64
+		{C0EB5354-2338-5C9B-8CE1-6BD163278F71}.Debug|x64.Build.0 = Debug|x64
+		{C0EB5354-2338-5C9B-8CE1-6BD163278F71}.Release|x64.ActiveCfg = Release|x64
+		{C0EB5354-2338-5C9B-8CE1-6BD163278F71}.Release|x64.Build.0 = Release|x64
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,25 @@
+// Sunlight that reaches the lower boundary of the cloud layer. The ground below looks it up along the sun direction.
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+#include "lighting.glsl"
+#include "clouds.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 6) uniform writeonly image2D gOutput[];
+layout(push_constant, scalar) uniform Push { FrameData frame; uint size; uint target; } pc;
+
+void main() {
+    if (any(greaterThanEqual(gl_GlobalInvocationID.xy, uvec2(pc.size)))) return;
+    FrameData f = pc.frame;
+    vec2 uv = (vec2(gl_GlobalInvocationID.xy) + 0.5) / float(pc.size);
+    vec3 p = vec3(CLOUD_ORIGIN.x + uv.x * CLOUD_PERIOD, CLOUD_BOTTOM, CLOUD_ORIGIN.y + uv.y * CLOUD_PERIOD);
+    float depth = 0.0, t = 0.0, span = 34.0;
+    for (int i = 0; i < 64 && depth < 8.0; ++i) {
+        vec3 q = p + f.sunDirection * (t + span * 0.5);
+        if (q.y > CLOUD_TOP) break;
+        depth += cloudDensity(f, q, 0.0) * CLOUD_EXTINCTION * span;
+        t += span;
+        span *= 1.028;
+    }
+    imageStore(gOutput[pc.target], ivec2(gl_GlobalInvocationID.xy), vec4(exp(-depth * CLOUD_SHADOW_DEPTH)));
+}

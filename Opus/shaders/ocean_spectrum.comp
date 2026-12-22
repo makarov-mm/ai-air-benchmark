@@ -1,0 +1,45 @@
+// Initial wave amplitudes: a gentle wind sea from the north and a long low swell from the northwest.
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+#include "ocean_common.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(push_constant, scalar) uniform Push { Spectrum spectrum; } pc;
+
+const float GRAVITY = 9.80665;
+
+float windSea(vec2 k, float length_) {
+    const float SPEED = 4.2, ALPHA = 0.0081;
+    float peak = 0.77 * GRAVITY / (SPEED * SPEED);
+    float cosine = dot(k / length_, vec2(0.13, 0.9915));         // The wind blows toward +z
+    float spread = cosine > 0.0 ? 2.0 / PI * cosine * cosine : 0.018;
+    float roll = exp(-square(length_ / 52.0));                    // Viscosity removes the shortest ripples
+    return 0.5 * ALPHA / pow(length_, 4.0) * exp(-1.25 * square(peak / length_)) * spread * roll;
+}
+float swell(vec2 k, float length_) {
+    const float PEAK = 0.098, WIDTH = 0.020, HEIGHT = 0.145;      // About sixty meters long
+    float cosine = max(dot(k / length_, normalize(vec2(0.62, 0.78))), 0.0);
+    float direction = pow(cosine, 24.0) * 2.2;
+    return HEIGHT * HEIGHT * exp(-0.5 * square((length_ - PEAK) / WIDTH)) / (WIDTH * 2.5066 * PEAK) * direction;
+}
+
+vec2 gaussian(uvec3 id) {
+    float a = max(unit(hash(id)), 1e-6), b = unit(hash(id + uvec3(0, 0, 77)));
+    return sqrt(-2.0 * log(a)) * vec2(cos(2.0 * PI * b), sin(2.0 * PI * b));
+}
+
+vec2 amplitude(ivec2 id, int cascade) {
+    vec2 k = waveVector(id, cascade);
+    float l = length(k);
+    if (l < 1e-5 || l < OCEAN_CUT[cascade] || l >= OCEAN_CUT[cascade + 1]) return vec2(0.0);
+    float cell = square(2.0 * PI / OCEAN_LENGTH[cascade]);
+    float energy = (windSea(k, l) + swell(k, l)) * cell;
+    return gaussian(uvec3(uvec2(id), uint(cascade) + 19440817u)) * 0.5 * sqrt(energy);
+}
+
+void main() {
+    ivec3 id = ivec3(gl_GlobalInvocationID);
+    ivec2 mirrored = (OCEAN_SIZE - id.xy) % OCEAN_SIZE;
+    vec2 forward = amplitude(id.xy, id.z), backward = amplitude(mirrored, id.z);
+    pc.spectrum.items[(id.z * OCEAN_SIZE + id.y) * OCEAN_SIZE + id.x] = vec4(forward, backward.x, -backward.y);
+}

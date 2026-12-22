@@ -1,0 +1,36 @@
+// Tileable volume noise. Set 0 holds billowing shapes, set 1 the fine edge erosion.
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+#include "noise.glsl"
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+layout(set = 0, binding = 7) uniform writeonly image3D gOutput[];
+layout(push_constant, scalar) uniform Push { uint size; uint target; uint set; } pc;
+
+float cells(vec3 p, uint period, uint seed) { return 1.0 - saturate(tiledCells3(p * float(period), period, seed) * 1.15); }
+
+void main() {
+    if (any(greaterThanEqual(gl_GlobalInvocationID, uvec3(pc.size)))) return;
+    vec3 p = (vec3(gl_GlobalInvocationID) + 0.5) / float(pc.size);
+    vec4 value;
+    if (pc.set == 0u) {
+        float perlin = 0.0, amplitude = 0.55;
+        uint period = 4u;
+        for (int i = 0; i < 4; ++i) {
+            perlin += tiledNoise3(p * float(period), period, 300u + uint(i)) * amplitude;
+            period *= 2u;
+            amplitude *= 0.5;
+        }
+        perlin = saturate(perlin * 0.75 + 0.5);
+        float low = cells(p, 4u, 11u) * 0.625 + cells(p, 8u, 12u) * 0.25 + cells(p, 16u, 13u) * 0.125;
+        float mid = cells(p, 8u, 14u) * 0.625 + cells(p, 16u, 15u) * 0.25 + cells(p, 28u, 16u) * 0.125;
+        // Billowed gradient noise: puffy lobes separated by soft valleys
+        float billow = remap(perlin, 1.0 - low, 1.0, 0.0, 1.0);
+        value = vec4(saturate(mix(low, billow, 0.45) + 0.05), low, mid, perlin);
+    } else {
+        float a = cells(p, 4u, 21u) * 0.60 + cells(p, 8u, 22u) * 0.28 + cells(p, 14u, 23u) * 0.12;
+        float b = cells(p, 8u, 24u) * 0.65 + cells(p, 14u, 25u) * 0.35;
+        value = vec4(a, b, saturate(tiledNoise3(p * 6.0, 6u, 26u) * 0.5 + 0.5), 1.0);
+    }
+    imageStore(gOutput[pc.target], ivec3(gl_GlobalInvocationID), value);
+}

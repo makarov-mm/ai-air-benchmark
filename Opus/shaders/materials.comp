@@ -1,0 +1,196 @@
+// Generates every tiling surface texture of the scenery: color with relief height, normal and roughness.
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+#include "noise.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 8) uniform writeonly image2DArray gOutput[];
+layout(push_constant, scalar) uniform Push { uint size; uint albedo; uint normal; uint layer; uint set; } pc;
+
+struct Material { vec3 color; float height; float roughness; };
+
+float grain(vec2 uv, uint period, uint seed) { return tiledFbm(uv * float(period), period, 4, seed) * 0.5 + 0.5; }
+
+/// Thin overlapping strokes that read as blades of grass or straw.
+float blades(vec2 uv, uint period, uint seed, float stretch) {
+    float best = 0.0;
+    for (int i = 0; i < 3; ++i) {
+        uint s = seed + uint(i) * 31u;
+        vec2 bend = vec2(tiledNoise(uv * 8.0, 8u, s), tiledNoise(uv * 8.0, 8u, s + 5u)) * 0.012;
+        vec2 q = uv + bend;
+        q = i == 1 ? q.yx : (i == 2 ? vec2(q.x + q.y, q.y - q.x) : q);
+        uvec2 cells = uvec2(period, uint(float(period) / stretch));
+        float n = tiledNoise(q * vec2(cells), cells, s + 9u);
+        best = max(best, n * 0.5 + 0.5 - float(i) * 0.05);
+    }
+    return best;
+}
+
+Material groundLayer(vec2 uv, uint layer) {
+    Material m;
+    m.color = vec3(0.2);
+    m.height = 0.5;
+    m.roughness = 0.9;
+    if (layer == 0u) {          // Short grass
+        float tuft = grain(uv, 12u, 101u), blade = blades(uv, 96u, 111u, 5.0);
+        m.height = saturate(tuft * 0.45 + blade * 0.62 - 0.05);
+        m.color = mix(vec3(0.030, 0.052, 0.014), vec3(0.108, 0.150, 0.040), m.height);
+        m.color = mix(m.color, vec3(0.185, 0.165, 0.070), smoothstep(0.62, 0.95, blade) * 0.45);
+        m.roughness = 0.88;
+    } else if (layer == 1u) {   // Dry meadow
+        float tuft = grain(uv, 7u, 131u), blade = blades(uv, 80u, 141u, 7.0);
+        m.height = saturate(tuft * 0.5 + blade * 0.55);
+        m.color = mix(vec3(0.052, 0.062, 0.020), vec3(0.205, 0.185, 0.080), m.height);
+        float flower = tiledCells(uv * 40.0, 40u, 17u).x;
+        m.color = mix(m.color, vec3(0.42, 0.40, 0.28), smoothstep(0.10, 0.04, flower) * 0.5);
+        m.roughness = 0.92;
+    } else if (layer == 2u) {   // Weathered rock
+        vec2 q = uv + vec2(tiledNoise(uv * 5.0, 5u, 3u), tiledNoise(uv * 5.0, 5u, 4u)) * 0.06;
+        vec3 big = tiledCells(q * vec2(5.0, 7.0), uvec2(5u, 7u), 21u), small = tiledCells(q * 17.0, 17u, 22u);
+        float crack = smoothstep(0.0, 0.09, big.y - big.x) * smoothstep(-0.02, 0.12, small.y - small.x);
+        float strata = 0.5 + 0.5 * sin((q.y * 11.0 + tiledFbm(q * 4.0, 4u, 3, 25u)) * 2.0 * PI);
+        m.height = saturate(0.25 + 0.32 * big.z + 0.22 * strata + 0.30 * tiledFbm(uv * 18.0, 18u, 4, 27u)) * mix(0.45, 1.0, crack);
+        m.color = mix(vec3(0.090, 0.083, 0.076), vec3(0.265, 0.245, 0.215), m.height) * (0.85 + 0.3 * big.z);
+        m.color = mix(m.color, vec3(0.11, 0.12, 0.065), smoothstep(0.55, 0.8, grain(uv, 9u, 28u)) * 0.45);
+        m.roughness = 0.86;
+    } else if (layer == 3u) {   // Beach sand with ripples and shells
+        float ripple = sin((uv.x * 9.0 + uv.y * 3.0 + tiledFbm(uv * 4.0, 4u, 3, 41u) * 0.9) * 2.0 * PI) * 0.5 + 0.5;
+        float fine = grain(uv, 110u, 43u);
+        m.height = saturate(0.30 + ripple * 0.30 + fine * 0.35);
+        m.color = mix(vec3(0.335, 0.275, 0.180), vec3(0.500, 0.430, 0.305), m.height);
+        float shell = tiledCells(uv * 34.0, 34u, 47u).x;
+        m.color = mix(m.color, vec3(0.62, 0.58, 0.50), smoothstep(0.07, 0.03, shell));
+        m.roughness = 0.90;
+    } else if (layer == 4u) {   // Ploughed soil, furrows run along the first axis
+        float furrow = 0.5 + 0.5 * cos((uv.y * 9.0 + tiledFbm(uv * 6.0, 6u, 3, 51u) * 0.14) * 2.0 * PI);
+        float clod = 1.0 - tiledCells(uv * 38.0, 38u, 53u).x;
+        m.height = saturate(furrow * 0.62 + clod * 0.38 - 0.08);
+        m.color = mix(vec3(0.050, 0.033, 0.021), vec3(0.150, 0.104, 0.066), m.height);
+        m.roughness = 0.95;
+    } else if (layer == 5u) {   // Standing crop in rows, tinted by the terrain shader
+        float row = 0.5 + 0.5 * cos((uv.y * 12.0 + tiledFbm(uv * 8.0, 8u, 2, 61u) * 0.12) * 2.0 * PI);
+        float straw = blades(uv, 110u, 63u, 6.0);
+        m.height = saturate(row * 0.55 + straw * 0.55 - 0.05);
+        m.color = mix(vec3(0.105, 0.100, 0.055), vec3(0.415, 0.390, 0.215), m.height);
+        m.roughness = 0.90;
+    } else if (layer == 6u) {   // Gravel
+        vec3 stone = tiledCells(uv * 46.0, 46u, 71u), pebble = tiledCells(uv * 90.0, 90u, 73u);
+        float dome = saturate(1.0 - stone.x * 1.35);
+        m.height = saturate(0.16 + dome * 0.62 + (1.0 - pebble.x) * 0.24);
+        m.color = mix(vec3(0.105, 0.088, 0.068), mix(vec3(0.20, 0.175, 0.145), vec3(0.36, 0.33, 0.29), stone.z), smoothstep(0.25, 0.6, m.height));
+        m.roughness = 0.92;
+    } else if (layer == 7u) {   // Asphalt with exposed aggregate
+        vec3 chip = tiledCells(uv * 150.0, 150u, 81u);
+        float wear = grain(uv, 5u, 83u), crack = tiledCells(uv * 5.0 + vec2(tiledNoise(uv * 12.0, 12u, 85u), tiledNoise(uv * 12.0, 12u, 86u)) * 0.22, 5u, 87u).y -
+                     tiledCells(uv * 5.0 + vec2(tiledNoise(uv * 12.0, 12u, 85u), tiledNoise(uv * 12.0, 12u, 86u)) * 0.22, 5u, 87u).x;
+        float open = smoothstep(0.014, 0.004, crack) * smoothstep(0.45, 0.62, wear);
+        m.height = saturate(0.30 + 0.45 * (1.0 - chip.x) * chip.z + 0.25 * wear - open * 0.5);
+        m.color = mix(vec3(0.088, 0.087, 0.086), vec3(0.205, 0.200, 0.190), saturate(chip.z * 0.55 + wear * 0.55 - 0.15)) * (1.0 - 0.6 * open);
+        m.roughness = 0.80 + 0.1 * chip.z;
+    } else if (layer == 8u) {   // Broom finished concrete
+        float broom = tiledNoise(uv * vec2(8.0, 190.0), uvec2(8u, 190u), 91u) * 0.5 + 0.5, stain = grain(uv, 4u, 93u), pit = tiledCells(uv * 60.0, 60u, 95u).x;
+        m.height = saturate(0.45 + broom * 0.22 + stain * 0.25 - smoothstep(0.10, 0.03, pit) * 0.5);
+        m.color = mix(vec3(0.255, 0.245, 0.225), vec3(0.420, 0.405, 0.375), stain) * (0.92 + 0.12 * broom);
+        m.roughness = 0.86;
+    } else {                    // Forest floor
+        float litter = blades(uv, 60u, 151u, 3.0), moss = grain(uv, 6u, 153u);
+        m.height = saturate(litter * 0.7 + moss * 0.35 - 0.05);
+        m.color = mix(vec3(0.036, 0.034, 0.016), mix(vec3(0.112, 0.088, 0.046), vec3(0.074, 0.096, 0.032), moss), m.height);
+        m.roughness = 0.94;
+    }
+    return m;
+}
+
+Material buildingLayer(vec2 uv, uint layer) {
+    Material m;
+    m.color = vec3(0.4);
+    m.height = 0.5;
+    m.roughness = 0.85;
+    float dirt = grain(uv, 5u, 201u), fine = grain(uv, 64u, 203u);
+    if (layer == 0u) {          // Brick
+        vec2 q = uv * vec2(12.0, 36.0);
+        q.x += mod(floor(q.y), 2.0) * 0.5;
+        vec2 c = fract(q), e = min(c, 1.0 - c) * vec2(3.0, 1.0);
+        float mortar = smoothstep(0.05, 0.13, min(e.x, e.y));
+        float tone = unit(hash(uvec3(uvec2(mod(floor(q), vec2(12.0, 36.0))), 7u)));
+        m.height = mix(0.2, 0.65 + 0.2 * fine, mortar);
+        m.color = mix(vec3(0.30, 0.28, 0.25), mix(vec3(0.21, 0.080, 0.050), vec3(0.34, 0.150, 0.095), tone), mortar) * (0.78 + 0.4 * dirt);
+    } else if (layer == 1u) {   // Painted plaster
+        m.height = 0.5 + 0.2 * fine;
+        m.color = vec3(0.62, 0.60, 0.55) * (0.80 + 0.28 * dirt);
+        m.roughness = 0.88;
+    } else if (layer == 2u) {   // Corrugated sheet, ribs run along the second axis
+        float rib = 0.5 + 0.5 * cos(uv.x * 26.0 * 2.0 * PI), seam = smoothstep(0.012, 0.004, abs(fract(uv.y * 2.0) - 0.5));
+        float rust = smoothstep(0.56, 0.78, grain(uv * vec2(1.0, 1.0), 9u, 211u) + seam * 0.18);
+        m.height = rib * 0.85 + 0.1 * fine - seam * 0.2;
+        m.color = mix(vec3(0.33, 0.35, 0.345) * (0.85 + 0.25 * dirt), vec3(0.17, 0.085, 0.045), rust * 0.75) * (0.72 + 0.28 * rib);
+        m.roughness = mix(0.50, 0.85, rust);
+    } else if (layer == 3u) {   // Weathered planks
+        vec2 q = uv * vec2(9.0, 1.0);
+        float board = unit(hash(uvec2(uint(floor(q.x)), 23u))), gap = smoothstep(0.02, 0.05, min(fract(q.x), 1.0 - fract(q.x)));
+        float fiber = tiledNoise(uv * vec2(180.0, 6.0), uvec2(180u, 6u), 221u) * 0.5 + 0.5;
+        m.height = mix(0.1, 0.55 + 0.3 * fiber, gap);
+        m.color = mix(vec3(0.17, 0.135, 0.095), vec3(0.34, 0.285, 0.215), fiber * 0.6 + board * 0.4) * mix(0.35, 1.0, gap) * (0.8 + 0.3 * dirt);
+        m.roughness = 0.90;
+    } else if (layer == 4u) {   // Roof tiles
+        vec2 q = uv * vec2(18.0, 14.0);
+        q.x += mod(floor(q.y), 2.0) * 0.5;
+        vec2 c = fract(q);
+        float tone = unit(hash(uvec3(uvec2(mod(floor(q), vec2(18.0, 14.0))), 9u)));
+        m.height = saturate((1.0 - c.y) * 0.65 + 0.30 * sqrt(saturate(1.0 - square(c.x * 2.0 - 1.0))));
+        m.color = mix(vec3(0.23, 0.092, 0.056), vec3(0.40, 0.185, 0.115), tone) * (0.65 + 0.45 * m.height) * (0.75 + 0.4 * dirt);
+        m.color = mix(m.color, vec3(0.13, 0.14, 0.07), smoothstep(0.62, 0.8, grain(uv, 11u, 231u)) * 0.5);
+        m.roughness = 0.84;
+    } else if (layer == 5u) {   // Painted steel plates with rivets
+        vec2 q = uv * vec2(4.0, 6.0), c = abs(fract(q) - 0.5);
+        float seam = smoothstep(0.488, 0.498, max(c.x, c.y));
+        vec2 rivet = abs(fract(uv * vec2(4.0 * 14.0, 6.0 * 10.0)) - 0.5);
+        float head = smoothstep(0.30, 0.16, length(rivet)) * smoothstep(0.42, 0.46, max(c.x, c.y));
+        float streak = grain(uv * vec2(1.0, 1.0), 16u, 241u) * smoothstep(0.35, 0.8, grain(vec2(uv.x, 0.3), 24u, 243u));
+        m.height = saturate(0.5 + 0.25 * head - 0.35 * seam + 0.06 * fine);
+        m.color = mix(vec3(0.55), vec3(0.23, 0.115, 0.062), saturate(streak * 0.75 + seam * 0.35)) * (0.85 + 0.25 * dirt);
+        m.roughness = 0.62 + 0.25 * streak;
+    } else if (layer == 6u) {   // Cast concrete wall with form marks
+        float form = smoothstep(0.02, 0.008, abs(fract(uv.y * 5.0) - 0.5)), run = smoothstep(0.45, 0.85, (tiledFbm(uv * vec2(20.0, 2.0), uvec2(20u, 2u), 4, 251u) * 0.5 + 0.5));
+        m.height = saturate(0.5 + 0.2 * fine - 0.3 * form);
+        m.color = mix(vec3(0.36, 0.345, 0.315), vec3(0.17, 0.165, 0.15), run * 0.6) * (0.78 + 0.35 * dirt) * (1.0 - 0.25 * form);
+        m.roughness = 0.88;
+    } else if (layer == 7u) {   // Canvas
+        float weave = (sin(uv.x * 300.0 * PI) * sin(uv.y * 300.0 * PI)) * 0.5 + 0.5;
+        m.height = 0.4 + 0.2 * weave + 0.2 * dirt;
+        m.color = vec3(0.42, 0.40, 0.33) * (0.8 + 0.3 * dirt);
+        m.roughness = 0.95;
+    } else if (layer == 8u) {   // Armor stones of the breakwater
+        vec3 cell = tiledCells(uv * 6.0, 6u, 261u);
+        float joint = smoothstep(0.02, 0.16, cell.y - cell.x);
+        m.height = saturate(joint * (0.45 + 0.35 * (1.0 - cell.x)) + 0.2 * fine);
+        m.color = mix(vec3(0.10, 0.095, 0.085), vec3(0.32, 0.30, 0.27), cell.z) * mix(0.35, 1.0, joint) * (0.8 + 0.3 * dirt);
+        m.roughness = 0.90;
+    } else {                    // Glazing with muntins and dim interior
+        vec2 q = uv * vec2(4.0, 4.0), c = abs(fract(q) - 0.5);
+        float frame = smoothstep(0.42, 0.44, max(c.x, c.y));
+        float pane = unit(hash(uvec3(uvec2(mod(floor(q), vec2(4.0))), 13u)));
+        m.height = 0.4 + 0.3 * frame;
+        m.color = mix(vec3(0.020, 0.026, 0.030) * (0.6 + pane), vec3(0.42, 0.41, 0.38), frame);
+        m.roughness = mix(0.08, 0.6, frame);
+    }
+    return m;
+}
+
+Material evaluateLayer(vec2 uv) { return pc.set == 0u ? groundLayer(uv, pc.layer) : buildingLayer(uv, pc.layer); }
+
+void main() {
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(pixel, ivec2(pc.size)))) return;
+    float e = 1.0 / float(pc.size);
+    vec2 uv = (vec2(pixel) + 0.5) * e;
+    Material m = evaluateLayer(uv);
+    float dx = evaluateLayer(uv + vec2(e, 0.0)).height - evaluateLayer(uv - vec2(e, 0.0)).height;
+    float dy = evaluateLayer(uv + vec2(0.0, e)).height - evaluateLayer(uv - vec2(0.0, e)).height;
+    float strength = float(pc.size) / 1024.0 * 5.5;
+    vec3 n = normalize(vec3(-dx * strength, -dy * strength, 1.0));
+    imageStore(gOutput[pc.albedo], ivec3(pixel, pc.layer), vec4(linearToSrgb(saturate(m.color)), saturate(m.height)));
+    // The free channel holds soft clouds of noise for broad variation without any visible strokes of the material itself.
+    float tone = saturate(tiledFbm(uv * 4.0, 4u, 7, 401u + pc.layer * 31u) * 0.95 + 0.5);
+    imageStore(gOutput[pc.normal], ivec3(pixel, pc.layer), vec4(n.xy * 0.5 + 0.5, m.roughness, tone));
+}

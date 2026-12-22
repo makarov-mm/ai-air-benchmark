@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{6F1C2B8E-3A47-4D5B-9E21-7C0D4A9B15E3}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>breakwater_core</RootNamespace>
+    <ProjectName>breakwater_core</ProjectName>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'" Label="Configuration">
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'" Label="Configuration">
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="common.props" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <ItemGroup>
+    <ClCompile Include="..\src\core\math.cpp" />
+    <ClCompile Include="..\src\core\noise.cpp" />
+    <ClCompile Include="..\src\core\util.cpp" />
+    <ClCompile Include="..\src\sim\ai.cpp" />
+    <ClCompile Include="..\src\sim\aircraft_spec.cpp" />
+    <ClCompile Include="..\src\sim\flight.cpp" />
+    <ClCompile Include="..\src\sim\mission.cpp" />
+    <ClCompile Include="..\src\sim\pilot_bot.cpp" />
+    <ClCompile Include="..\src\sim\sim.cpp" />
+    <ClCompile Include="..\src\sim\sim_effects.cpp" />
+    <ClCompile Include="..\src\sim\sim_weapons.cpp" />
+    <ClCompile Include="..\src\sim\world.cpp" />
+    <ClCompile Include="..\src\sim\world_scenery.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\src\core\math.h" />
+    <ClInclude Include="..\src\core\noise.h" />
+    <ClInclude Include="..\src\core\util.h" />
+    <ClInclude Include="..\src\sim\ai.h" />
+    <ClInclude Include="..\src\sim\aircraft_spec.h" />
+    <ClInclude Include="..\src\sim\flight.h" />
+    <ClInclude Include="..\src\sim\pilot_bot.h" />
+    <ClInclude Include="..\src\sim\sim.h" />
+    <ClInclude Include="..\src\sim\world.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

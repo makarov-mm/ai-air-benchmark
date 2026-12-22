@@ -1,0 +1,56 @@
+// Eye adaptation from a small mip of the bloom pyramid, plus the visible fraction of the sun for flares.
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+layout(local_size_x = 1) in;
+layout(buffer_reference, scalar) buffer Exposure { float value; float average; float sunVisibility; float unused; vec2 sunUv; };
+layout(push_constant, scalar) uniform Push { FrameData frame; Exposure exposure; uint pyramid; float mip; uint depth; uint clouds; uint reset; } pc;
+
+void main() {
+    FrameData f = pc.frame;
+    ivec2 size = textureSize(gTextures[pc.pyramid], int(pc.mip));
+    float sum = 0.0, total = 0.0;
+    for (int y = 0; y < size.y; ++y) {
+        for (int x = 0; x < size.x; ++x) {
+            vec2 uv = (vec2(x, y) + 0.5) / vec2(size);
+            float w = 0.35 + exp(-dot(uv - vec2(0.5, 0.45), uv - vec2(0.5, 0.45)) * 6.0);
+            float l = luminance(texelFetch(gTextures[pc.pyramid], ivec2(x, y), int(pc.mip)).rgb);
+            sum += log2(clamp(l, 0.02, 60.0)) * w;
+            total += w;
+        }
+    }
+    float average = exp2(sum / total);
+    // Limited range so that cockpit-sized dark areas never wash out the sky.
+    float wanted = clamp(0.262 / average, 0.065, 0.36);
+    float rate = wanted < pc.exposure.value ? 2.4 : 1.1;
+    pc.exposure.value = pc.reset != 0u ? wanted : mix(pc.exposure.value, wanted, 1.0 - exp(-rate * f.deltaTime));
+    pc.exposure.average = average;
+
+    // Sun occlusion by geometry and clouds
+    vec4 clip = f.viewProjection * vec4(f.sunDirection * 1000.0, 1.0);
+    float visible = 0.0;
+    vec2 center = vec2(-10.0);
+    if (clip.w > 0.0) {
+        center = clip.xy / clip.w * 0.5 + 0.5;
+        float aspect = f.viewport.x / f.viewport.y;
+        for (int i = 0; i < 24; ++i) {
+            float r = sqrt((float(i) + 0.5) / 24.0) * f.sunAngularRadius * 1.5 / f.tanHalfHeight * 0.5, a = float(i) * 2.39996;
+            vec2 uv = center + vec2(cos(a) / aspect, sin(a)) * r;
+            if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) continue;
+            float open = TEX_LOD(pc.depth, NEAREST_CLAMP, uv, 0.0).r <= 0.0 ? 1.0 : 0.0;
+            visible += open * TEX_LOD(pc.clouds, LINEAR_CLAMP, uv, 0.0).a;
+        }
+        visible /= 24.0;
+        // Smoke in front of the sun shows in the color of the picture.
+        float brightest = 0.0;
+        for (int i = 0; i < 5; ++i) {
+            float r = i == 0 ? 0.0 : 0.25 * f.sunAngularRadius / f.tanHalfHeight, a = float(i) * 1.5708;
+            brightest = max(brightest, luminance(TEX_LOD(pc.pyramid, LINEAR_CLAMP, center + vec2(cos(a) / aspect, sin(a)) * r, 0.0).rgb));
+        }
+        visible *= saturate(brightest / (luminance(f.sunColor) * 50.0));
+        vec2 border = smoothstep(vec2(0.0), vec2(0.06), center) * smoothstep(vec2(1.0), vec2(0.94), center);
+        visible *= border.x * border.y;
+    }
+    pc.exposure.sunVisibility = pc.reset != 0u ? visible : mix(pc.exposure.sunVisibility, visible, 1.0 - exp(-14.0 * f.deltaTime));
+    pc.exposure.sunUv = center;
+}

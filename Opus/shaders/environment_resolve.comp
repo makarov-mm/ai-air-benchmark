@@ -1,0 +1,22 @@
+// Adds clouds to a freshly drawn face of the reflection cube.
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+#include "lighting.glsl"
+#include "clouds.glsl"
+#include "cloud_march.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 8) uniform writeonly image2DArray gOutput[];
+layout(push_constant, scalar) uniform Push { FrameData frame; uint size; uint color; uint depth; uint target; uint face; } pc;
+
+void main() {
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(pixel, ivec2(pc.size)))) return;
+    FrameData f = pc.frame;
+    vec3 direction = viewRay(f, (vec2(pixel) + 0.5) / float(pc.size));
+    float raw = texelFetch(gTextures[pc.depth], pixel, 0).r;
+    float limit = raw > 0.0 ? linearDepth(f, raw) / max(dot(direction, f.cameraForward), 1e-3) : 1e6;
+    vec3 color = min(texelFetch(gTextures[pc.color], pixel, 0).rgb, vec3(200.0));
+    CloudResult r = marchClouds(f, direction, limit, 0.5, 36, 2.6, false);
+    imageStore(gOutput[pc.target], ivec3(pixel, pc.face), vec4(color * r.transmittance + r.light, 1.0));
+}

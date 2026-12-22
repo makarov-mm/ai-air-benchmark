@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{389AB729-D576-5FAC-BCF3-3E171558FC24}</ProjectGuid>
+    <RootNamespace>BreakwaterCore</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Debug'">true</UseDebugLibraries>
+    <WholeProgramOptimization Condition="'$(Configuration)'=='Release'">true</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="Common.props" />
+  <ItemGroup>
+    <ClCompile Include="..\src\core\log.cpp" />
+    <ClCompile Include="..\src\core\noise.cpp" />
+    <ClCompile Include="..\src\core\parallel.cpp" />
+    <ClCompile Include="..\src\world\clouds.cpp" />
+    <ClCompile Include="..\src\world\geography.cpp" />
+    <ClCompile Include="..\src\world\scenery.cpp" />
+    <ClCompile Include="..\src\world\terrain.cpp" />
+    <ClCompile Include="..\src\sim\ai.cpp" />
+    <ClCompile Include="..\src\sim\aircraft_spec.cpp" />
+    <ClCompile Include="..\src\sim\autopilot.cpp" />
+    <ClCompile Include="..\src\sim\best_score.cpp" />
+    <ClCompile Include="..\src\sim\combat.cpp" />
+    <ClCompile Include="..\src\sim\flight.cpp" />
+    <ClCompile Include="..\src\sim\mission.cpp" />
+    <ClCompile Include="..\src\sim\pilot_input.cpp" />
+    <ClCompile Include="..\src\sim\simulation.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\src\core\log.h" />
+    <ClInclude Include="..\src\core\math.h" />
+    <ClInclude Include="..\src\core\noise.h" />
+    <ClInclude Include="..\src\core\parallel.h" />
+    <ClInclude Include="..\src\core\random.h" />
+    <ClInclude Include="..\src\world\clouds.h" />
+    <ClInclude Include="..\src\world\geography.h" />
+    <ClInclude Include="..\src\world\scenery.h" />
+    <ClInclude Include="..\src\world\terrain.h" />
+    <ClInclude Include="..\src\world\world.h" />
+    <ClInclude Include="..\src\sim\ai.h" />
+    <ClInclude Include="..\src\sim\aircraft_spec.h" />
+    <ClInclude Include="..\src\sim\autopilot.h" />
+    <ClInclude Include="..\src\sim\best_score.h" />
+    <ClInclude Include="..\src\sim\combat.h" />
+    <ClInclude Include="..\src\sim\entities.h" />
+    <ClInclude Include="..\src\sim\flight.h" />
+    <ClInclude Include="..\src\sim\frame_clock.h" />
+    <ClInclude Include="..\src\sim\mission.h" />
+    <ClInclude Include="..\src\sim\pilot_input.h" />
+    <ClInclude Include="..\src\sim\simulation.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

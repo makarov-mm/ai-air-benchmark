@@ -1,0 +1,22 @@
+// Converts the transformed fields into displacement and slope textures.
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+#include "ocean_common.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 8) uniform image2DArray gImages[];
+layout(push_constant, scalar) uniform Push { Fields fields; uint displacement; uint slope; float deltaTime; } pc;
+
+void main() {
+    ivec3 id = ivec3(gl_GlobalInvocationID);
+    int base = id.z * OCEAN_FIELDS, cells = OCEAN_SIZE * OCEAN_SIZE, at = id.y * OCEAN_SIZE + id.x;
+    vec2 d = pc.fields.items[(base + 0) * cells + at], h = pc.fields.items[(base + 1) * cells + at];
+    vec2 s = pc.fields.items[(base + 2) * cells + at], e = pc.fields.items[(base + 3) * cells + at];
+    float jacobian = (1.0 + OCEAN_CHOP * e.x) * (1.0 + OCEAN_CHOP * e.y) - square(OCEAN_CHOP * h.y);
+    vec2 slope = s / max(1.0 + OCEAN_CHOP * e, vec2(0.25));
+    // Breaking crests leave foam that fades within a few seconds.
+    float before = imageLoad(gImages[pc.slope], id).a;
+    float foam = max(before * exp(-pc.deltaTime * 0.55), saturate((0.62 - jacobian) * 2.2));
+    imageStore(gImages[pc.displacement], id, vec4(OCEAN_CHOP * d.x, h.x, OCEAN_CHOP * d.y, jacobian));
+    imageStore(gImages[pc.slope], id, vec4(slope, dot(slope, slope), foam));
+}

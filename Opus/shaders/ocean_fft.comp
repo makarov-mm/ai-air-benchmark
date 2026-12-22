@@ -1,0 +1,33 @@
+// One dimensional inverse transform of a full row. The result is written transposed, so running the
+// same pass twice completes the two dimensional transform.
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+#include "ocean_common.glsl"
+layout(local_size_x = 128) in;
+layout(push_constant, scalar) uniform Push { Fields source; Fields target; } pc;
+
+shared vec2 gBuffer[2][OCEAN_SIZE];
+
+void main() {
+    int row = int(gl_WorkGroupID.x), field = int(gl_WorkGroupID.y), i = int(gl_LocalInvocationID.x);
+    int cells = OCEAN_SIZE * OCEAN_SIZE, half_ = OCEAN_SIZE / 2;
+    int offset = field * cells + row * OCEAN_SIZE;
+    gBuffer[0][i] = pc.source.items[offset + i];
+    gBuffer[0][i + half_] = pc.source.items[offset + i + half_];
+    barrier();
+    int from = 0;
+    for (int span = 1; span < OCEAN_SIZE; span *= 2) {
+        // Stockham radix-2 step: butterflies of size 2 * span
+        int k = i & (span - 1), j = (i - k) * 2 + k;
+        float angle = PI * float(k) / float(span);
+        vec2 a = gBuffer[from][i], b = complexMul(gBuffer[from][i + half_], vec2(cos(angle), sin(angle)));
+        barrier();
+        gBuffer[1 - from][j] = a + b;
+        gBuffer[1 - from][j + span] = a - b;
+        from = 1 - from;
+        barrier();
+    }
+    pc.target.items[field * cells + i * OCEAN_SIZE + row] = gBuffer[from][i];
+    pc.target.items[field * cells + (i + half_) * OCEAN_SIZE + row] = gBuffer[from][i + half_];
+}

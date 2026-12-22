@@ -1,0 +1,9 @@
+/obj/
+/bin/
+/captures/
+/flight.txt
+/benchmark.csv
+/benchmark.txt
+/frame-*.bmp
+/.vs/
+*.user

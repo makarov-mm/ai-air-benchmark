@@ -1,0 +1,18 @@
+// Bloom pyramid: progressive upsampling with a tent filter.
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 6) uniform image2D gImages[];
+layout(push_constant, scalar) uniform Push { uvec2 size; uint source; uint target; float sourceMip; float spread; } pc;
+
+void main() {
+    if (any(greaterThanEqual(gl_GlobalInvocationID.xy, pc.size))) return;
+    vec2 uv = (vec2(gl_GlobalInvocationID.xy) + 0.5) / vec2(pc.size), t = 1.0 / vec2(pc.size);
+    vec3 sum = vec3(0.0);
+    for (int y = -1; y <= 1; ++y) {
+        for (int x = -1; x <= 1; ++x) sum += TEX_LOD(pc.source, LINEAR_CLAMP, uv + vec2(x, y) * t, pc.sourceMip).rgb * float((2 - abs(x)) * (2 - abs(y)));
+    }
+    vec3 current = imageLoad(gImages[pc.target], ivec2(gl_GlobalInvocationID.xy)).rgb;
+    imageStore(gImages[pc.target], ivec2(gl_GlobalInvocationID.xy), vec4(mix(current, sum / 16.0, pc.spread), 1.0));
+}

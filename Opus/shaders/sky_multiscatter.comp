@@ -1,0 +1,49 @@
+// Isotropic approximation of light scattered more than once, tabulated by altitude and sun height.
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+#include "atmosphere.glsl"
+layout(local_size_x = 4, local_size_y = 4) in;
+layout(set = 0, binding = 6) uniform writeonly image2D gOutput[];
+layout(push_constant, scalar) uniform Push { uvec2 size; uint target; uint transmittance; } pc;
+
+void main() {
+    if (any(greaterThanEqual(gl_GlobalInvocationID.xy, pc.size))) return;
+    vec2 uv = (vec2(gl_GlobalInvocationID.xy) + 0.5) / vec2(pc.size);
+    float sunCos = uv.x * 2.0 - 1.0;
+    float r = GROUND_RADIUS + 0.01 + uv.y * (TOP_RADIUS - GROUND_RADIUS - 0.02);
+    vec3 sun = vec3(sqrt(max(1.0 - sunCos * sunCos, 0.0)), sunCos, 0.0);
+    vec3 second = vec3(0.0), transfer = vec3(0.0);
+    const int DIRECTIONS = 8, STEPS = 20;
+    for (int i = 0; i < DIRECTIONS; ++i) {
+        for (int j = 0; j < DIRECTIONS; ++j) {
+            float cosine = 1.0 - 2.0 * (float(i) + 0.5) / float(DIRECTIONS), angle = 2.0 * PI * (float(j) + 0.5) / float(DIRECTIONS);
+            float sine = sqrt(1.0 - cosine * cosine);
+            vec3 dir = vec3(sine * cos(angle), cosine, sine * sin(angle));
+            bool ground = hitsGround(r, dir.y);
+            float d = ground ? distanceToGround(r, dir.y) : distanceToTop(r, dir.y);
+            float dt = d / float(STEPS);
+            vec3 through = vec3(1.0);
+            for (int s = 0; s < STEPS; ++s) {
+                float t = (float(s) + 0.5) * dt;
+                vec3 p = vec3(0.0, r, 0.0) + dir * t;
+                float radius = length(p);
+                Medium m = mediumAt(radius - GROUND_RADIUS);
+                vec3 scatter = m.rayleigh + m.mie, segment = exp(-m.extinction * dt);
+                float mu = dot(p, sun) / radius;
+                vec3 light = hitsGround(radius, mu) ? vec3(0.0) : TEX_LOD(pc.transmittance, LINEAR_CLAMP, transmittanceUv(radius, mu), 0.0).rgb;
+                vec3 integral = (1.0 - segment) / max(m.extinction, vec3(1e-6));
+                second += through * integral * scatter * light / (4.0 * PI);
+                transfer += through * integral * scatter;
+                through *= segment;
+            }
+            if (ground) {
+                vec3 p = vec3(0.0, r, 0.0) + dir * d;
+                float mu = dot(normalize(p), sun);
+                if (mu > 0.0) second += through * TEX_LOD(pc.transmittance, LINEAR_CLAMP, transmittanceUv(GROUND_RADIUS, mu), 0.0).rgb * mu * 0.12 / PI;
+            }
+        }
+    }
+    float n = float(DIRECTIONS * DIRECTIONS);
+    imageStore(gOutput[pc.target], ivec2(gl_GlobalInvocationID.xy), vec4(second / n / (1.0 - transfer / n), 1.0));
+}

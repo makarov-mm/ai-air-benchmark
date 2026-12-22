@@ -1,0 +1,30 @@
+// Advances the wave phases and packs displacement, slope and stretch fields for the inverse transform.
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+#include "ocean_common.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(push_constant, scalar) uniform Push { Spectrum spectrum; Fields fields; float time; } pc;
+
+vec2 timesI(vec2 v) { return vec2(-v.y, v.x); }
+
+void main() {
+    ivec3 id = ivec3(gl_GlobalInvocationID);
+    vec2 k = waveVector(id.xy, id.z);
+    float l = max(length(k), 1e-5);
+    float phase = sqrt(9.80665 * l * (1.0 + square(l / 370.0))) * pc.time;
+    vec2 rotation = vec2(cos(phase), sin(phase));
+    vec4 h0 = pc.spectrum.items[(id.z * OCEAN_SIZE + id.y) * OCEAN_SIZE + id.x];
+    // Waves travel along +k, so the phase decreases with time.
+    vec2 h = complexMul(h0.xy, vec2(rotation.x, -rotation.y)) + complexMul(h0.zw, rotation);
+
+    vec2 unitK = k / l, ih = timesI(h);
+    vec2 dx = ih * unitK.x, dz = ih * unitK.y;
+    vec2 sx = ih * k.x, sz = ih * k.y;
+    vec2 dxx = -h * k.x * unitK.x, dzz = -h * k.y * unitK.y, dxz = -h * k.x * unitK.y;
+    int base = id.z * OCEAN_FIELDS, cells = OCEAN_SIZE * OCEAN_SIZE, at = id.y * OCEAN_SIZE + id.x;
+    pc.fields.items[(base + 0) * cells + at] = dx + timesI(dz);
+    pc.fields.items[(base + 1) * cells + at] = h + timesI(dxz);
+    pc.fields.items[(base + 2) * cells + at] = sx + timesI(sz);
+    pc.fields.items[(base + 3) * cells + at] = dxx + timesI(dzz);
+}

@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{B3EBBA9C-2A77-5D75-9DD2-C82B1DEB4647}</ProjectGuid>
+    <RootNamespace>Breakwater</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Debug'">true</UseDebugLibraries>
+    <WholeProgramOptimization Condition="'$(Configuration)'=='Release'">true</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="Common.props" />
+  <ItemDefinitionGroup>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="..\src\render\aircraft_model.cpp" />
+    <ClCompile Include="..\src\render\aircraft_renderer.cpp" />
+    <ClCompile Include="..\src\render\aircraft_shapes.cpp" />
+    <ClCompile Include="..\src\render\atmosphere.cpp" />
+    <ClCompile Include="..\src\render\cloud_renderer.cpp" />
+    <ClCompile Include="..\src\render\environment_probe.cpp" />
+    <ClCompile Include="..\src\render\gpu.cpp" />
+    <ClCompile Include="..\src\render\hud_renderer.cpp" />
+    <ClCompile Include="..\src\render\model_builder.cpp" />
+    <ClCompile Include="..\src\render\ocean_renderer.cpp" />
+    <ClCompile Include="..\src\render\particle_renderer.cpp" />
+    <ClCompile Include="..\src\render\post_process.cpp" />
+    <ClCompile Include="..\src\render\renderer.cpp" />
+    <ClCompile Include="..\src\render\scenery_mesh.cpp" />
+    <ClCompile Include="..\src\render\scenery_renderer.cpp" />
+    <ClCompile Include="..\src\render\shadow_maps.cpp" />
+    <ClCompile Include="..\src\render\terrain_renderer.cpp" />
+    <ClCompile Include="..\src\render\vegetation_renderer.cpp" />
+    <ClCompile Include="..\src\render\vulkan_api.cpp" />
+    <ClCompile Include="..\src\ui\canvas.cpp" />
+    <ClCompile Include="..\src\ui\font.cpp" />
+    <ClCompile Include="..\src\ui\hud.cpp" />
+    <ClCompile Include="..\src\app\benchmark.cpp" />
+    <ClCompile Include="..\src\app\bitmap.cpp" />
+    <ClCompile Include="..\src\app\camera.cpp" />
+    <ClCompile Include="..\src\app\director.cpp" />
+    <ClCompile Include="..\src\app\effects.cpp" />
+    <ClCompile Include="..\src\app\game.cpp" />
+    <ClCompile Include="..\src\app\icon.cpp" />
+    <ClCompile Include="..\src\app\main.cpp" />
+    <ClCompile Include="..\src\app\options.cpp" />
+    <ClCompile Include="..\src\app\presentation.cpp" />
+    <ClCompile Include="..\src\app\scene_builder.cpp" />
+    <ClCompile Include="..\src\app\window.cpp" />
+    <ClCompile Include="..\src\app\window_check.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\src\render\aircraft_model.h" />
+    <ClInclude Include="..\src\render\aircraft_renderer.h" />
+    <ClInclude Include="..\src\render\aircraft_shapes.h" />
+    <ClInclude Include="..\src\render\atmosphere.h" />
+    <ClInclude Include="..\src\render\cloud_renderer.h" />
+    <ClInclude Include="..\src\render\environment_probe.h" />
+    <ClInclude Include="..\src\render\frame_data.h" />
+    <ClInclude Include="..\src\render\gpu.h" />
+    <ClInclude Include="..\src\render\hud_renderer.h" />
+    <ClInclude Include="..\src\render\model_builder.h" />
+    <ClInclude Include="..\src\render\ocean_renderer.h" />
+    <ClInclude Include="..\src\render\particle_renderer.h" />
+    <ClInclude Include="..\src\render\post_process.h" />
+    <ClInclude Include="..\src\render\renderer.h" />
+    <ClInclude Include="..\src\render\scene.h" />
+    <ClInclude Include="..\src\render\scenery_mesh.h" />
+    <ClInclude Include="..\src\render\scenery_renderer.h" />
+    <ClInclude Include="..\src\render\shadow_maps.h" />
+    <ClInclude Include="..\src\render\terrain_renderer.h" />
+    <ClInclude Include="..\src\render\vegetation_renderer.h" />
+    <ClInclude Include="..\src\render\view.h" />
+    <ClInclude Include="..\src\render\vulkan_api.h" />
+    <ClInclude Include="..\src\ui\canvas.h" />
+    <ClInclude Include="..\src\ui\font.h" />
+    <ClInclude Include="..\src\ui\hud.h" />
+    <ClInclude Include="..\src\app\benchmark.h" />
+    <ClInclude Include="..\src\app\bitmap.h" />
+    <ClInclude Include="..\src\app\camera.h" />
+    <ClInclude Include="..\src\app\director.h" />
+    <ClInclude Include="..\src\app\effects.h" />
+    <ClInclude Include="..\src\app\game.h" />
+    <ClInclude Include="..\src\app\icon.h" />
+    <ClInclude Include="..\src\app\options.h" />
+    <ClInclude Include="..\src\app\presentation.h" />
+    <ClInclude Include="..\src\app\scene_builder.h" />
+    <ClInclude Include="..\src\app\window.h" />
+    <ClInclude Include="..\src\app\window_check.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <Shader Include="..\shaders\aircraft.vert" />
+    <Shader Include="..\shaders\aircraft_bake.vert" />
+    <Shader Include="..\shaders\aircraft_depth.vert" />
+    <Shader Include="..\shaders\chunk.vert" />
+    <Shader Include="..\shaders\fullscreen.vert" />
+    <Shader Include="..\shaders\grass.vert" />
+    <Shader Include="..\shaders\hud.vert" />
+    <Shader Include="..\shaders\impostor.vert" />
+    <Shader Include="..\shaders\impostor_bake.vert" />
+    <Shader Include="..\shaders\ocean.vert" />
+    <Shader Include="..\shaders\particle.vert" />
+    <Shader Include="..\shaders\prop_disk.vert" />
+    <Shader Include="..\shaders\scenery.vert" />
+    <Shader Include="..\shaders\scenery_depth.vert" />
+    <Shader Include="..\shaders\terrain.vert" />
+    <Shader Include="..\shaders\tree.vert" />
+    <Shader Include="..\shaders\wall.vert" />
+    <Shader Include="..\shaders\aircraft.frag" />
+    <Shader Include="..\shaders\aircraft_bake.frag" />
+    <Shader Include="..\shaders\aircraft_glass.frag" />
+    <Shader Include="..\shaders\antialias.frag" />
+    <Shader Include="..\shaders\chunk.frag" />
+    <Shader Include="..\shaders\cloud_composite.frag" />
+    <Shader Include="..\shaders\depth_resolve.frag" />
+    <Shader Include="..\shaders\grass.frag" />
+    <Shader Include="..\shaders\hud.frag" />
+    <Shader Include="..\shaders\impostor.frag" />
+    <Shader Include="..\shaders\impostor_bake.frag" />
+    <Shader Include="..\shaders\impostor_depth.frag" />
+    <Shader Include="..\shaders\ocean.frag" />
+    <Shader Include="..\shaders\particle.frag" />
+    <Shader Include="..\shaders\prop_disk.frag" />
+    <Shader Include="..\shaders\resolve.frag" />
+    <Shader Include="..\shaders\scenery.frag" />
+    <Shader Include="..\shaders\sky.frag" />
+    <Shader Include="..\shaders\terrain.frag" />
+    <Shader Include="..\shaders\tonemap.frag" />
+    <Shader Include="..\shaders\tree.frag" />
+    <Shader Include="..\shaders\tree_depth.frag" />
+    <Shader Include="..\shaders\bloom_down.comp" />
+    <Shader Include="..\shaders\bloom_up.comp" />
+    <Shader Include="..\shaders\cloud_light.comp" />
+    <Shader Include="..\shaders\cloud_noise.comp" />
+    <Shader Include="..\shaders\cloud_shadow.comp" />
+    <Shader Include="..\shaders\cloud_temporal.comp" />
+    <Shader Include="..\shaders\clouds.comp" />
+    <Shader Include="..\shaders\dilate.comp" />
+    <Shader Include="..\shaders\environment_filter.comp" />
+    <Shader Include="..\shaders\environment_resolve.comp" />
+    <Shader Include="..\shaders\exposure.comp" />
+    <Shader Include="..\shaders\foliage.comp" />
+    <Shader Include="..\shaders\materials.comp" />
+    <Shader Include="..\shaders\ocean_assemble.comp" />
+    <Shader Include="..\shaders\ocean_fft.comp" />
+    <Shader Include="..\shaders\ocean_spectrum.comp" />
+    <Shader Include="..\shaders\ocean_update.comp" />
+    <Shader Include="..\shaders\sky_multiscatter.comp" />
+    <Shader Include="..\shaders\sky_transmittance.comp" />
+    <Shader Include="..\shaders\sky_view.comp" />
+    <ShaderInclude Include="..\shaders\aircraft_common.glsl" />
+    <ShaderInclude Include="..\shaders\aircraft_paint.glsl" />
+    <ShaderInclude Include="..\shaders\airfield.glsl" />
+    <ShaderInclude Include="..\shaders\atmosphere.glsl" />
+    <ShaderInclude Include="..\shaders\cloud_fog.glsl" />
+    <ShaderInclude Include="..\shaders\cloud_march.glsl" />
+    <ShaderInclude Include="..\shaders\clouds.glsl" />
+    <ShaderInclude Include="..\shaders\common.glsl" />
+    <ShaderInclude Include="..\shaders\hud_common.glsl" />
+    <ShaderInclude Include="..\shaders\lighting.glsl" />
+    <ShaderInclude Include="..\shaders\noise.glsl" />
+    <ShaderInclude Include="..\shaders\ocean_common.glsl" />
+    <ShaderInclude Include="..\shaders\particle_common.glsl" />
+    <ShaderInclude Include="..\shaders\scenery_common.glsl" />
+    <ShaderInclude Include="..\shaders\terrain_common.glsl" />
+    <ShaderInclude Include="..\shaders\tree_common.glsl" />
+  </ItemGroup>
+  <Import Project="Shaders.targets" />
+  <ItemGroup>
+    <ProjectReference Include="BreakwaterCore.vcxproj">
+      <Project>{389AB729-D576-5FAC-BCF3-3E171558FC24}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

@@ -1,0 +1,7 @@
+build/
+bin/
+captures/
+records/
+*.user
+*.suo
+.vs/

@@ -1,0 +1,25 @@
+// Optical depth between every cell of the cloud layer and the sun. The sun is fixed, so one evaluation suffices.
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+#include "lighting.glsl"
+#include "clouds.glsl"
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+layout(set = 0, binding = 7) uniform writeonly image3D gOutput[];
+layout(push_constant, scalar) uniform Push { FrameData frame; uvec3 size; uint target; } pc;
+
+void main() {
+    if (any(greaterThanEqual(gl_GlobalInvocationID, pc.size))) return;
+    FrameData f = pc.frame;
+    vec3 uvw = (vec3(gl_GlobalInvocationID) + 0.5) / vec3(pc.size);
+    vec3 p = vec3(CLOUD_ORIGIN.x + uvw.x * CLOUD_PERIOD, CLOUD_BOTTOM + uvw.z * (CLOUD_TOP - CLOUD_BOTTOM), CLOUD_ORIGIN.y + uvw.y * CLOUD_PERIOD);
+    float depth = 0.0, t = 0.0, span = 45.0;
+    for (int i = 0; i < 40 && depth < 14.0; ++i) {
+        vec3 q = p + f.sunDirection * (t + span * 0.5);
+        if (q.y > CLOUD_TOP) break;
+        depth += cloudDensity(f, q, 0.0) * CLOUD_EXTINCTION * span;
+        t += span;
+        span *= 1.045;
+    }
+    imageStore(gOutput[pc.target], ivec3(gl_GlobalInvocationID), vec4(depth));
+}

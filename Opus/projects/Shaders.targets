@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Compiles GLSL to SPIR-V with glslc from the Vulkan SDK. Only changed shaders are rebuilt. -->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ShaderCompiler>$(VULKAN_SDK)\Bin\glslc.exe</ShaderCompiler>
+    <ShaderOutput>$(OutDir)shaders\</ShaderOutput>
+    <ShaderFlags Condition="'$(Configuration)'=='Release'">-O</ShaderFlags>
+    <ShaderFlags Condition="'$(Configuration)'=='Debug'">-g</ShaderFlags>
+  </PropertyGroup>
+  <Target Name="CompileShaders" BeforeTargets="ClCompile" Inputs="@(Shader);@(ShaderInclude)" Outputs="$(ShaderOutput)%(Shader.Filename)%(Shader.Extension).spv">
+    <Error Condition="!Exists('$(ShaderCompiler)')" Text="The GLSL compiler glslc.exe was not found. Install the Vulkan SDK and set VULKAN_SDK." />
+    <MakeDir Directories="$(ShaderOutput)" />
+    <Message Importance="high" Text="%(Shader.Filename)%(Shader.Extension)" />
+    <Exec Command="&quot;$(ShaderCompiler)&quot; --target-env=vulkan1.3 -Werror $(ShaderFlags) -I &quot;$(RepositoryRoot)shaders&quot; -o &quot;$(ShaderOutput)%(Shader.Filename)%(Shader.Extension).spv&quot; &quot;%(Shader.FullPath)&quot;" />
+  </Target>
+  <Target Name="CleanShaders" AfterTargets="Clean">
+    <RemoveDir Directories="$(ShaderOutput)" />
+  </Target>
+</Project>

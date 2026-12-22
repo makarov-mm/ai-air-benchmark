@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{B2D94E17-58C6-4F3A-8A1D-2E7B6C0F93D4}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>breakwater</RootNamespace>
+    <ProjectName>breakwater</ProjectName>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'" Label="Configuration">
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'" Label="Configuration">
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="common.props" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(BwVulkanSdk)\Include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>VK_USE_PLATFORM_WIN32_KHR;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <EntryPointSymbol>mainCRTStartup</EntryPointSymbol>
+      <AdditionalLibraryDirectories>$(BwVulkanSdk)\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>vulkan-1.lib;user32.lib;shell32.lib;advapi32.lib;kernel32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="..\src\game\app.cpp" />
+    <ClCompile Include="..\src\game\bench.cpp" />
+    <ClCompile Include="..\src\game\camera.cpp" />
+    <ClCompile Include="..\src\game\hud.cpp" />
+    <ClCompile Include="..\src\game\main.cpp" />
+    <ClCompile Include="..\src\platform\win32_platform.cpp" />
+    <ClCompile Include="..\src\render\aircraft_models.cpp" />
+    <ClCompile Include="..\src\render\aircraft_paint.cpp" />
+    <ClCompile Include="..\src\render\font.cpp" />
+    <ClCompile Include="..\src\render\mesh.cpp" />
+    <ClCompile Include="..\src\render\renderer.cpp" />
+    <ClCompile Include="..\src\render\renderer_aircraft.cpp" />
+    <ClCompile Include="..\src\render\renderer_fx.cpp" />
+    <ClCompile Include="..\src\render\renderer_scene.cpp" />
+    <ClCompile Include="..\src\render\scenery_models.cpp" />
+    <ClCompile Include="..\src\render\textures.cpp" />
+    <ClCompile Include="..\src\render\ui.cpp" />
+    <ClCompile Include="..\src\render\vk_core.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\src\game\app.h" />
+    <ClInclude Include="..\src\game\bench.h" />
+    <ClInclude Include="..\src\game\camera.h" />
+    <ClInclude Include="..\src\game\hud.h" />
+    <ClInclude Include="..\src\platform\platform.h" />
+    <ClInclude Include="..\src\render\aircraft_models.h" />
+    <ClInclude Include="..\src\render\aircraft_paint.h" />
+    <ClInclude Include="..\src\render\font.h" />
+    <ClInclude Include="..\src\render\mesh.h" />
+    <ClInclude Include="..\src\render\renderer.h" />
+    <ClInclude Include="..\src\render\renderer_internal.h" />
+    <ClInclude Include="..\src\render\scenery_models.h" />
+    <ClInclude Include="..\src\render\textures.h" />
+    <ClInclude Include="..\src\render\ui.h" />
+    <ClInclude Include="..\src\render\vk_core.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="breakwater_core.vcxproj">
+      <Project>{6F1C2B8E-3A47-4D5B-9E21-7C0D4A9B15E3}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <!-- The Vulkan headers and loader come from the Vulkan SDK (VULKAN_SDK environment variable). -->
+  <Target Name="BwCheckVulkanSdk" BeforeTargets="ClCompile">
+    <Error Condition="!Exists('$(BwVulkanSdk)\Include\vulkan\vulkan.h')" Text="The Vulkan SDK was not found (looked in '$(BwVulkanSdk)'). Install the Vulkan SDK or set the VULKAN_SDK environment variable to its folder." />
+  </Target>
+  <!-- Records the tool versions that were actually used for this build. -->
+  <Target Name="BwRecordToolchain" AfterTargets="Build">
+    <PropertyGroup>
+      <BwToolchainFile>$(BwRoot)build\logs\toolchain_$(Configuration).txt</BwToolchainFile>
+    </PropertyGroup>
+    <MakeDir Directories="$(BwRoot)build\logs" />
+    <WriteLinesToFile File="$(BwToolchainFile)" Overwrite="true" Lines="BREAKWATER build toolchain ($(Configuration) x64);Visual Studio version: $(VisualStudioVersion);MSBuild version: $(MSBuildVersion);Platform toolset: $(PlatformToolset);MSVC tools version: $(VCToolsVersion);Windows SDK version: $(BwWindowsSdkVersion);Vulkan SDK folder: $(BwVulkanSdk);Language standard switch: /std:c++latest /permissive- /utf-8 /W4" />
+    <Message Importance="high" Text="Toolchain: platform toolset $(PlatformToolset), MSVC tools $(VCToolsVersion), Windows SDK $(BwWindowsSdkVersion), Vulkan SDK $(BwVulkanSdk)" />
+  </Target>
+  <!-- Building from the IDE compiles the shaders next to the executable; build.bat does this step itself. -->
+  <Target Name="BwCompileShaders" AfterTargets="Build" Condition="'$(BwSkipShaders)' != 'true'">
+    <Exec Command="call &quot;$(BwRoot)tools\compile_shaders.bat&quot; &quot;$(OutDir)shaders&quot;" />
+  </Target>
+</Project>
